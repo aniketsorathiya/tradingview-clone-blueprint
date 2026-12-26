@@ -1,0 +1,54 @@
+flowchart TB
+    subgraph Exchanges["External Market Data Providers"]
+        EX1["Crypto Exchanges (Binance, Coinbase)"]
+        EX2["Equities / Futures (Polygon, IEX, SIP)"]
+        EX3["FX / Macro Feeds"]
+    end
+
+    subgraph Ingestion["Ingestion & Normalization Layer"]
+        CONN["Feed Connectors (Go / Rust)"]
+        NORM["Normalizer & Deduplicator"]
+        KAFKA[("Kafka / Redpanda\n(ticks.raw, bars.1s, bars.1m)")]
+    end
+
+    subgraph Processing["Stream Processing & Engines"]
+        AGG["OHLCV Rollup Engine\n(Flink / Rust)"]
+        ALERT["Alert Evaluator\n(Stateful Stream)"]
+        SCRIPT["Sandboxed Script Worker\n(WASM / V8 Isolate)"]
+        BT["Backtest Runner\n(Distributed Workers)"]
+    end
+
+    subgraph Storage["Polyglot Storage"]
+        TSDB[("ClickHouse / TimescaleDB\n(Ticks & OHLCV)")]
+        REDIS[("Redis Cluster\n(Hot Bars, Pub/Sub, Sessions)")]
+        PG[("PostgreSQL\n(Users, Layouts, Alerts, Social)")]
+        S3[("Object Storage (S3)\n(Cold Ticks, Snapshots)")]
+    end
+
+    subgraph Edge["Edge & API Gateway"]
+        CDN["CDN / WAF"]
+        WSGW["WebSocket Streaming Gateway\n(Go / Rust + Epoll)"]
+        APIGW["REST / GraphQL API Gateway"]
+    end
+
+    subgraph Client["Frontend (Web / Desktop)"]
+        UI["React / TypeScript App"]
+        CANVAS["HTML5 Canvas / WebGL Chart Engine"]
+        WORKER["Web Workers\n(Indicator Math & Parsing)"]
+    end
+
+    EX1 & EX2 & EX3 --> CONN --> NORM --> KAFKA
+    KAFKA --> AGG --> TSDB
+    AGG --> REDIS
+    KAFKA --> ALERT --> PG
+    KAFKA --> WSGW
+    REDIS --> WSGW
+    TSDB --> S3
+    TSDB --> APIGW
+    PG --> APIGW
+    SCRIPT --> APIGW
+    BT --> TSDB
+    WSGW <--> CDN <--> Client
+    APIGW <--> CDN
+    UI --> CANVAS
+    UI <--> WORKER
