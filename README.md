@@ -1,70 +1,215 @@
 # Meridian Chart
 
-Local-first, PC-only, TradingView-parity charting and strategy backtesting platform built for **Crypto (24/7)** and **Forex / Spot Metals (DST-aware NY 17:00 rollover, e.g., XAUUSD / Gold)**.
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![Tauri v2](https://img.shields.io/badge/Tauri-v2-24C8DB?logo=tauri&logoColor=white)](https://v2.tauri.app/)
+[![Vitest](https://img.shields.io/badge/Vitest-92%20tests-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Playwright](https://img.shields.io/badge/Playwright-11%20E2E-2EAD33?logo=playwright&logoColor=white)](https://playwright.dev/)
 
-## Core Rules (Read First)
-1. **[PRODUCT_RULES.md](./PRODUCT_RULES.md)** — Locked plain-English rules (`#1 Priority: Replay Mode`, `Ctrl+S` Save All, zero invented prices, personal/free forever, PC-only first).
-2. **[SYSTEM_BLUEPRINT.md](./SYSTEM_BLUEPRINT.md)** — Complete architecture, 9 module cards, risk register, and verification criteria.
+A **local-first, TradingView-parity charting, bar replay backtesting, and trading journal platform** built for **Crypto (24/7)** and **Forex / Spot Metals (DST-aware NY 17:00 rollover, e.g., `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSDT`)**.
 
-## What Is Built & Verified Across All 9 Modules
-| Module | Location | What's Implemented |
-|---|---|---|
-| **`DATA_LAYER`** | `crates/core_backend/src/data_layer/` + `src/modules/data_layer/` | **Dukascopy Forex & Spot Metals** (`dukascopy_adapter.rs`, `dukascopy.ts`, `scripts/fetch_dukascopy.py` — 0-indexed month URLs, 20-byte ticks & 24-byte `O,C,L,H` 1m `.bi5` decoders, `DD.MM.YYYY GMT` CSV support, exact `3`/`5` point scales), DST-aware NY 17:00 rollover calendar, gap detector, HTF aggregator (`partial_bar`), exact decimal CSV importer, Snappy Apache Parquet store + SHA-256 hashes |
-| **`REPLAY_ENGINE`** (**#1 Priority**) | `src/modules/replay_engine/replayEngine.ts` | Hard `VisibleDataWindow` look-ahead firewall (`open_time_utc <= cursor_ts_utc`), deterministic playback across speeds, step forward/back/jump/play/pause (`Space`, `←`, `→`), clipped forming HTF bars, scrubber, clickable Pins/Bookmarks panel, explicit spread/slippage/fee costs, conservative **SL-first** intrabar ambiguity flag, paper-trading ledger, exact `Ctrl+S` checkpoint resume |
-| **`CHART_ENGINE`** | `src/modules/chart_engine/` | Custom DPR-aware HTML5 Canvas 2D renderer (Candles, Hollow, Bars, Line, Area, Heikin Ashi badged `SYNTHETIC`), dedicated bottom **oscillator sub-pane** (`RSI`, `MACD` hist/signal, `ATR`, `Stoch`, `ADX`), crosshair price & time axis tags, live rubber-band drawing preview, hatched `DATA GAP` bands, `REPLAY — NO LOOK-AHEAD` & `REPAINT RISK` badges |
-| **`DRAWING_TOOLS`** | `src/modules/drawing_tools/drawingEngine.ts` | 14 drawing tools (incl. `extended_line` & `fib_extension`) anchored to `(utc_ts, scaled_price)`, direct chart click-to-select, `Delete` key, Undo/Redo (`Ctrl+Z`/`Ctrl+Y`), replay-safe magnet snap, Object Tree (visibility, lock/unlock, blocked delete), R:R label, `%` & bar-count Measure |
-| **`INDICATOR_ENGINE`** | `src/modules/indicator_engine/` | All 15 built-ins (`SMA`, `EMA`, `WMA`, `VWAP`, `RSI`, `MACD`, `Bollinger Bands`, `ATR`, `Stochastic`, `ADX`, `Supertrend`, `Ichimoku`, `Standard Pivots`, `Volume`, `Donchian`) + sandboxed **Pine-like Script Editor & Strategy Tester** (inline comments, `ta.wma`, `hline`, `strategy.close`, oscillator pane routing, static **repaint auditor** & watchdog) |
-| **`LAYOUT_MANAGER`** | `src/modules/layout_manager/syncBus.ts` | `1×1`, `1×2`, `2×1`, `2×2` interactive synced grids (ready up to `4×2` / 8 panes), loop-free `SyncBus` (`sync_seq`), multi-monitor disconnected-display recovery |
-| **`ALERT_SYSTEM`** | `src/modules/alert_system/alertEngine.ts` | Exact decimal crossing rules, dedupe keys (`once`, `once_per_bar`, `every_tick`), manual & auto-play Replay alert evaluation, delete button, unique audit log keys, `SUPPRESSED_STALE_FEED`, `INDETERMINATE_DUE_TO_GAP`, and `REPLAY_SIM_ALERT` isolation |
-| **`WORKSPACE_PERSISTENCE`** | `crates/core_backend/src/persistence/` + `src/modules/workspace_persistence/` | SQLite `WAL` mode (`synchronous=FULL`, `foreign_keys=ON`, startup `PRAGMA integrity_check`), forward-only migrations (`0001_init` + `0002_replay_sessions` with automatic pre-migration backup), atomic single-transaction **`Ctrl+S` / `Cmd+S` Save All**, honest browser-local fallback labeled `(Browser)`, portable `.meridian.json` **Export & Restore** |
-| **`PERFORMANCE_GUARD`** | `src/modules/performance_guard/performanceGuard.ts` | FPS / p95 frame collector, memory pressure monitor, non-destructive min/max-preserving visual envelope (proven across 50,000 bars), script watchdog timeout |
-| **`TRADING_JOURNAL`** | `src/modules/trading_journal/` | High-contrast dark-mode **Trading Journal & Visual Analytics Dashboard** (`#08090a`–`#121417`, `tabular-nums`, zero layout shift): 6 tabs (`Overview`, `Positions`, `Activity`, `Setups`, `Analytics`, `Accounts`), asymmetric left rail (win-rate ring, telemetry, best/worst cards, breakdowns) + right stage (`Calendar` Daily/Monthly with 2×2 micro-metric footer & drill-down slide-over drawer, `PnL chart` equity + underwater drawdown + R/P&L histograms, `Matrix` cross-tabs), multi-file CSV batch import with column mapping & MT5/Dukascopy timestamps, **Executed vs. Benchmark/Backtest** slippage drift, **Prop-Firm Risk Guardrails** (daily loss limit, weekly cap, max trades/day, 1R baseline), Replay trade sync, static HTML/PDF export, persisted atomically via **`Ctrl+S`** |
+> **Core Principle:** Zero invented prices, zero fake volume, zero look-ahead bias in Replay Mode, and all API keys kept strictly server-side.
 
-## Run Locally, Fetch Real Dukascopy Data & Verify
+See [PRODUCT_RULES.md](./PRODUCT_RULES.md) and [SYSTEM_BLUEPRINT.md](./SYSTEM_BLUEPRINT.md) for the locked product rules and full architecture specification.
+
+---
+
+## Key Features
+
+### Charting Engine & Workspace
+- **Custom DPR-aware HTML5 Canvas 2D renderer** supporting `Candles`, `Hollow Candles`, `Bars`, `Line`, `Area`, `Heikin Ashi` (badged derived), and `Renko` (badged derived).
+- **Smooth navigation:** Free 2D central panning, price-axis vertical drag-zoom (`AUTO` reset + double-click/tap), time-axis horizontal drag-zoom, `Linear` / `Log` / `%` / inverted price scales, pinch-to-zoom on touch screens, and auto-reset to latest candle/price on pair/timeframe switches.
+- **Multi-chart layouts:** Synced `1×1`, `1×2`, `2×1`, and `2×2` grids via loop-free `SyncBus` (`symbol`, `timeframe`, `crosshair`, `time_range`, `replay_clock`).
+- **Top Toolbar controls:** Symbol Search, CSV import, Timeframes (`1m`–`1d`) with star pinning + `+Res` custom resolution dialog, Chart Style selector with star pinning, Compare Symbols (`⊕`), unhidden Price Scale Mode, Indicators shortcut, Layout Grid, Quick Search (`Ctrl+K`), Undo/Redo, Bar Replay control strip (`Play/Pause`, `Step`, `0.1x–10x`), Zoom In/Out/Reset (`+`, `−`, `⟲`), Publish/Share Snapshot (`↗`), Script/Tester, Journal, Export/Restore, Save All (`Ctrl+S`), Screener, Order Panel, DOM Ladder, Hotkeys Help, Alerts, Theme Studio, Chart Settings, and Fullscreen.
+- **Theme Studio (15 Editable Presets):** TradingView Classic Dark, Cyberpunk Premium, Mono, Blue & Orange, Catppuccin Mocha/Macchiato/Frappe/Latte, Nord, Dracula, Gruvbox Dark, Solarized Dark, High Contrast OLED, Gold/Obsidian, and Matrix Phosphor — customize live, reset, duplicate/delete custom themes, and import/export JSON.
+
+### Bar Replay & Paper Execution (#1 Priority)
+- **Strict look-ahead firewall:** `VisibleDataWindow` guarantees indicators, drawings, magnet snapping, and paper orders only see `open_time_utc <= cursor_ts_utc`.
+- **Playback & management:** Play/pause (`Space`), step forward/backward, scrubber, speed selector (`0.1x`–`10x`), clickable Pins/Bookmarks, and exact `Ctrl+S` checkpoint resume.
+- **Replay paper trading:** Market/Limit/Stop orders, partial `TP1`/`TP2`/`TP3` exits, 1-click **Break-Even** (spread-adjusted), monotonic **Trailing Stop**, draggable Entry/SL/TP & Alert lines on canvas, and conservative **worst-case SL-first** intrabar conflict resolution.
+- **Blind Replay Practice Mode:** Masks symbol, venue, watermark, crosshair timestamps, and time-axis ticks with a 1-click `Reveal` button.
+- **Prop-Firm Challenge Simulator:** Live tracker for profit target, daily loss limit, static/trailing max drawdown, min trading days, and `ACTIVE` / `PASSED` / `FAILED` status.
+- **Post-Trade Review Card & HTML Report:** Tracks exact MAE/MFE excursion distances, setup/emotion tags, notes, pre-trade checklist `%`, exit PNG snapshots, 1-click sync to Trading Journal, and standalone annotated HTML report export with inline SVG equity curve.
+
+### Categorized Left Drawing Toolbar & Floating Favorites Bar
+- **8 expandable TradingView-style categories** (all market-coordinate anchored to `(utc_ts, scaled_price)`):
+  - **Cursors:** Cross, Dot, Arrow, Demonstration (laser ring), Magic (smart snap), Eraser (click-to-delete)
+  - **Trend Lines & Channels:** Trend Line, Ray, Info Line, Extended Line, Horizontal Line/Ray, Vertical Line, Crossline, Parallel Channel, Regression Trend (OLS + ±2σ), Flat Top/Bottom, Disjoint Channel
+  - **Fibonacci, Gann & Pitchforks:** Fib Retracement, Trend-Based Fib Extension, Fib Channel, Fib Time Zone, Speed Resistance Fan/Arcs, Gann Box/Square/Fan, Pitchfork & Schiff / Modified Schiff / Inside variants
+  - **Patterns & Cycles:** XABCD, Cypher, Head & Shoulders, ABCD, Triangle, Three Drives, Elliott Waves (`1-5`, `A-B-C`), Cyclic Lines, Time Cycles, Sine Line
+  - **Forecasting & Measurement:** Long/Short Position, Position Forecast, Bars Pattern (Ghost Copy), Ghost Feed, Sector, Measure, Price Range, Date Range
+  - **Volume-Based Drawings:** Anchored VWAP (±1σ/±2σ), Fixed-Range Volume Profile, Anchored Volume Profile *(strictly from reported volume — shows `N/A` if missing)*
+  - **Geometric Shapes:** Brush, Highlighter, Arrow/Marker, Rectangle, Rotated Rectangle, Path, Circle, Ellipse, Polyline, Curve, Double Curve, Arc
+  - **Annotation Tools:** Text, Anchored Text, Note, Price Note, Pin, Table, Callout, Flag, Signpost, Image/Icon embed
+- **Utilities:** Weak/Strong Magnet with **Snap to Indicators**, Stay-in-Drawing Mode, Lock All Drawings, Hide Drawings / Indicators / Orders, Sync Drawings across panes, Undo/Redo, Object Tree, and Volume toggle.
+- **Floating Favorite (Star) Toolbar:** Pin/unpin tools with `☆`/`★`, drag the bar via the left grip (`⋮⋮`), drag icons left/right to reorder, toggle visibility from the bottom-left ★ button, and persist across reloads (`localStorage`). Same star pinning applies to **Indicators**, **Timeframes**, and **Chart Types**.
+- **Floating Drawing Toolbar:** Color swatches & picker, Line Width, Line Style, **Fill Color** toggle/picker, **Extend Line (`Ext`)** toggle, Templates, Alert, Lock, Hide/Show, Clone, Settings Gear, and Delete.
+
+### Indicators, Legend Controls & Pine-like Strategy Tester
+- **15 built-in indicators:** `SMA`, `EMA`, `WMA`, `VWAP`, `RSI`, `MACD`, `Bollinger Bands`, `ATR`, `Stochastic`, `ADX`, `Supertrend`, `Ichimoku`, `Standard Pivots`, `Volume`, and `Donchian` (with dedicated bottom oscillator sub-panes).
+- **Indicator Legend & Inline Action Controls:** Each active indicator shows title, inputs, live value, **Eye** (hide/show without resetting inputs), **Gear** (Inputs/Style/Visibility modal), **`{ }`** (open Pine/script editor), **Trash** (remove), and **`•••`** menu (**Visual Order** Bring to Front / Send to Back, **Clone / Duplicate** independent copy, **Add Alert on Indicator**, **Export Data CSV**), plus a collapse chevron (`^`).
+- **Indicators side tab:** Pinned `★ Favorites` section, settings gear (`⚙`), and Remove (`✕`) button that cleans up `enabledIndicators` and `indicatorConfigs`.
+- **Sandboxed Pine-like Editor & Optimizer:** Watchdog timeout, static **repaint auditor**, 70% In-Sample / 30% Out-of-Sample optimizer, UTC session/weekday filter, and deterministic **500-run Monte Carlo Stress Tester** (`P5`/`P50`/`P95`, DD, Risk of Ruin `%`).
+
+### Direct Data Providers, Overlays & Trading Journal
+- **Direct loading (no mandatory CSV import):** Auto-loads live candles on startup using `TWELVEDATA_API_KEY` (falling back to public **Binance Spot** crypto when unconfigured). Also supports **Dukascopy** (FX/Metals, no key), **CryptoHFTData** (tick Parquet order flow / CVD, L2 book, Funding Rate, Open Interest, Liquidations), and **Binance Spot WebSocket** live streaming (`LIVE` / `RECONNECTING` / `STALE` status pill).
+- **Dual-Symbol Comparison & Correlation:** Timestamp-aligned normalized `%` comparison overlay + rolling Pearson correlation (`-1..+1`) sub-pane.
+- **MTF Trend Matrix Widget:** `5m`/`15m`/`1h`/`4h`/`1d` × `EMA 9/21`, `RSI(14)`, `Supertrend`, and `Structure` from closed bars.
+- **Overlays (toggleable in Chart Settings → Overlays & Features):** Trading Sessions (Asian/London/NY), Killzones, PDH/PDL, PWH/PWL, ORB, Visible-Range Volume Profile, non-repainting SMC (`BOS`/`CHoCH`/`FVG`/OB), Economic News CSV markers, and Risk-Based Position Sizer.
+- **Dark-Mode Trading Journal & Analytics Dashboard:** 6 tabs (`Overview`, `Positions`, `Activity`, `Setups`, `Analytics`, `Accounts`), Daily/Monthly P&L Calendar with drill-down drawer, equity + underwater drawdown charts, expectancy matrices, Executed vs. Benchmark slippage drift, Prop-Firm guardrails, multi-file CSV batch import, Replay trade sync, and HTML/PDF export.
+- **PWA & Responsive:** Installable PWA (`public/manifest.json`, `public/sw.js` — never caches `/api/`), desktop/tablet/mobile layouts, floating Mobile Quick-Draw bar (`<= 1024px`), and bottom essential strip (`< 768px`) with safe-area padding.
+
+---
+
+## Prerequisites
+
+- **Node.js** `20+` (recommended: `22 LTS`)
+- **pnpm** `9+` (`corepack enable` or `npm install -g pnpm`)
+- **Optional — Rust toolchain** (`cargo`) for compiling/testing `crates/core_backend` and packaging a native desktop app with **Tauri v2** (on Linux requires `libwebkit2gtk-4.1-dev`)
+- **Optional — Python 3** (stdlib only, zero extra packages) for running `scripts/fetch_dukascopy.py`
+
+---
+
+## How to Run This Project
+
+### 1. Clone or unzip
 ```bash
-# Optional CLI fetch for real historical Dukascopy 1m BID candles (Python 3 stdlib only, zero extra deps):
-python3 scripts/fetch_dukascopy.py --symbol XAUUSD --start 2026-12-14 --end 2026-12-18 --basis BID --out .local_data/XAUUSD_BID_1m.csv
-python3 scripts/fetch_dukascopy.py --symbol EURUSD --start 2026-12-14 --end 2026-12-18 --basis BID --out .local_data/EURUSD_BID_1m.csv
+git clone https://github.com/aniketsorathiya/ReplayLog---Trading-backrest-Journal.git
+cd ReplayLog---Trading-backrest-Journal
+```
+*(Or unzip `meridian-chart.zip` and `cd` into the extracted folder.)*
 
-# Run the full verification gate (TypeScript strict + Vitest + Vite build + Rust core_backend)
-bash scripts/verify_all.sh
+### 2. Install dependencies
+```bash
+pnpm install
+```
 
-# Run Playwright headless Chrome E2E tests (Chart/Replay/Direct Fetch + Trading Journal)
-pnpm test:e2e
+### 3. Configure API keys *(optional)*
+Copy the example environment file and add any personal keys you want to use:
+```bash
+cp .env.example .env.local
+```
 
-# Start the local webview workstation dev server
+| Variable | Required? | Purpose |
+|---|---|---|
+| `TWELVEDATA_API_KEY` | Optional | Enables direct Forex/Metals/Stocks live candles (e.g., `XAU/USD`, `EUR/USD`, `AAPL`). Without it, public Binance Spot crypto loads automatically. |
+| `CRYPTOHFTDATA_API_KEY` | Optional | Removes the 60 req/min rate limit for hourly tick Parquet order flow, L2 book, Funding Rate, OI, and Liquidations. |
+| `TELEGRAM_BOT_TOKEN` | Optional | Server-side Telegram alert webhook delivery (`POST /api/send-alert-webhook`). |
+| `TELEGRAM_CHAT_ID` | Optional | Target Telegram chat ID for webhook alerts. |
+| `DISCORD_WEBHOOK_URL` | Optional | Server-side Discord webhook alert delivery. |
+
+> **Security:** Vite only exposes `VITE_*` and `TAURI_ENV_*` variables to the browser. All keys in `.env.local` stay strictly inside the local Node proxy (`scripts/providerProxy.ts`) and are never bundled into `dist/` or committed to Git.
+
+### 4. Start the local dev server
+```bash
 pnpm dev
 ```
-*(When packaging as a native PC executable via Tauri v2, run `cargo tauri build` on Windows with WebView2, macOS, or Linux with `libwebkit2gtk-4.1-dev`.)*
+Open **`http://127.0.0.1:1420`** in your browser.
 
-## Sample Trading Journal CSV Fixtures
-- `tests/fixtures/sample_journal_trades.csv` — 24 multi-source sample trades (`XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSDT`) across `2026-11` and `2026-12`, including a prop-firm guardrail breach day (`2026-12-10`).
-- `tests/fixtures/sample_benchmark_trades.csv` — 7 matching Dukascopy-style benchmark rows for testing *Executed vs. Benchmark* slippage drift.
-*(Neither fixture is auto-loaded into the live UI; upload them explicitly from **Journal → Import CSV(s)**.)*
+---
 
-## Honest Environment & Scope Notes
-- **Desktop binary compilation (`src-tauri/`):** Not compiled in this headless Linux VM because `webkit2gtk-4.1` is absent; `crates/core_backend` and the full React/TS workstation both compile and pass all automated tests here.
-- **Direct provider loading (no Fetch Data modal):** On startup, the workstation automatically loads live candles directly via `TWELVEDATA_API_KEY` (falling back to public Binance Spot when unconfigured). Switch pairs via **Symbol Search** or the **Watchlist**, and change timeframes to refresh directly from Dukascopy (Forex/Metals, no key), Binance Spot (Crypto, no key), Twelve Data (server-side `TWELVEDATA_API_KEY` in `.env.local`), or **CryptoHFTData** (hourly ZSTD Parquet tick trades, real `is_buyer_maker` order flow / CVD, L2 order book snapshots, Funding Rate, Open Interest, and Liquidations; optional `CRYPTOHFTDATA_API_KEY` in `.env.local`). Optional `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, and `DISCORD_WEBHOOK_URL` live strictly inside `.env.local` and are never exposed to client JS.
-- **Theme Studio (15 Editable Presets):** Switch between all 15 built-in presets (TradingView Classic Dark, Cyberpunk Premium, Mono, Blue & Orange, Catppuccin Mocha/Macchiato/Frappe/Latte, Nord, Dracula, Gruvbox Dark, Solarized Dark, High Contrast OLED, Gold/Obsidian, Matrix Phosphor), customize any color live, reset/duplicate/delete themes, and import/export JSON.
-- **Advanced Features & Toggles (**Chart Settings → Overlays & Features**):**
-  - Direct on-canvas drawing anchor drag/resize handles (`Ctrl+Drag` clone, `Shift+Drag` H/V lock), **price-axis & time-axis drag-zoom**, and **free 2D chart panning**
-  - Paper Orders & DOM Ladder wired directly into Replay execution (Limit/Stop/Market, partial **TP1/TP2/TP3**, 1-click **Break-Even**, monotonic **Trailing Stop**, draggable Entry/SL/TP & Alert lines on canvas, worst-case **SL-first** OCO) + 1-click **Sync Closed → Journal**
-  - True Multi-Timeframe Synced Replay (per-pane timeframe selector strictly aggregated from closed Replay bars)
-  - DST-aware **Trading Sessions** (Asian, London, NY), **Killzones**, **PDH/PDL**, **PWH/PWL**, and **ORB**
-  - **Visible-Range Volume Profile**, **Anchored VWAP** (±1σ/±2σ), and **Fixed-Range Volume Profile** (`POC`/`VAH`/`VAL` strictly from reported volume — shows `N/A` if feed lacks volume)
-  - Non-repainting **Smart Money Concepts** (confirmed Swings, `BOS`/`CHoCH`, `FVG`, Order Blocks)
-  - **Classic Drawing Tools & Magnet Strength:** `Gann Fan`, `Bars Pattern` (Ghost Copy), weak/strong Magnet snapping
-  - CryptoHFTData **Order Flow / CVD** sub-pane, **Footprint delta badges**, **Historical L2 Order Book**, **Funding / Open Interest** sub-pane, and **Liquidation markers**
-  - **Live WebSocket Streaming** (Binance Spot kline WS with honest `LIVE` / `RECONNECTING` / `STALE` status pill)
-  - **Dual-Symbol Comparison (% Overlay)** & **Rolling Pearson Correlation** sub-pane (aligned strictly by UTC timestamp)
-  - **MTF Trend Matrix Widget** (`5m`/`15m`/`1h`/`4h`/`1d` × `EMA 9/21`, `RSI(14)`, `Supertrend`, `Structure` from closed bars)
-  - **Blind Replay Practice Mode** (masks symbol/venue/watermark/time-axis with 1-click `Reveal`)
-  - **Prop-Firm Challenge Simulator** (profit target, daily loss limit, static/trailing max DD, min trading days, `ACTIVE`/`PASSED`/`FAILED`)
-  - **Interactive Post-Trade Replay Review Card** (exact MAE/MFE excursions, Setup/Emotion tags, notes, checklist %, exit PNG snapshot → Trading Journal)
-  - **Session Playbook & Pre-Trade Checklist** (stamps adherence `%` onto every paper order & journal entry)
-  - **Pine Strategy Optimizer** (70% IS / 30% OOS) + **Session/Weekday Filter** + deterministic **500-run Monte Carlo Stress Tester** (`P5`/`P50`/`P95`, DD, Risk of Ruin %)
-  - **Annotated Replay HTML Report Export** (standalone dark-mode report with inline SVG equity curve, prop status, MAE/MFE, tags, notes, and embedded exit PNG snapshots)
-  - **Offline Historical Cache** (IndexedDB), **Economic News CSV** flags + Replay high-impact auto-pause, **Risk-Based Position Sizer**, **Web Audio Chime & Webhook Alerts** (`GET /api/webhook-status`, `POST /api/send-alert-webhook`)
-  - **Heikin-Ashi** & **Renko (Derived)** bar builders (badged honestly as derived)
-  - **Installable PWA** (`public/manifest.json`, `public/sw.js` — never caches `/api/`), **Mobile Quick-Draw floating bar**, and responsive layouts (`<= 1380px`, `<= 1024px`, `<= 720px`)
-- **Zero invented market data or fake trades:** Missing volume, L2, news, derivatives, or unconfigured webhooks stay honestly empty or `N/A`.
+## Build, Test & Verify
+
+```bash
+# TypeScript strict typecheck
+pnpm typecheck
+
+# Frontend unit & module tests (Vitest — 13 files, 92 tests)
+pnpm test
+
+# Production build (outputs to dist/)
+pnpm build
+
+# Preview production build locally
+pnpm preview
+
+# Playwright headless Chromium E2E suite (11 specs)
+pnpm test:e2e
+
+# Full verification gate (typecheck + Vitest + Vite build + Rust core_backend)
+bash scripts/verify_all.sh
+```
+
+### Native Desktop Build (Tauri v2 — optional)
+```bash
+cargo test -p core_backend
+cargo tauri build
+```
+*(Requires WebView2 on Windows, Xcode Command Line Tools on macOS, or `libwebkit2gtk-4.1-dev` on Linux.)*
+
+---
+
+## Optional: Fetch Historical Dukascopy Data via CLI
+
+`scripts/fetch_dukascopy.py` uses Python 3's standard library only (zero extra pip packages):
+```bash
+python3 scripts/fetch_dukascopy.py --symbol XAUUSD --start 2026-12-14 --end 2026-12-18 --basis BID --out .local_data/XAUUSD_BID_1m.csv
+python3 scripts/fetch_dukascopy.py --symbol EURUSD --start 2026-12-14 --end 2026-12-18 --basis BID --out .local_data/EURUSD_BID_1m.csv
+```
+Then load the CSV in the app via the top-bar **CSV** button.
+
+### Sample Trading Journal CSV Fixtures
+Not auto-loaded into the UI — upload manually from **Journal → Import CSV(s)**:
+- `tests/fixtures/sample_journal_trades.csv` — 24 sample multi-source trades (`XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSDT`) including a guardrail breach day.
+- `tests/fixtures/sample_benchmark_trades.csv` — 7 matching benchmark rows for *Executed vs. Benchmark* slippage drift.
+
+---
+
+## Key Keyboard Shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl + S` / `Cmd + S` | Save all workspace state (chart, drawings, indicators, Replay checkpoint, journal) |
+| `Ctrl + K` | Open Quick Search / Command Palette |
+| `Ctrl + Z` / `Ctrl + Y` | Undo / Redo drawing edits |
+| `Alt + T` / `Alt + H` / `Alt + F` | Trend Line / Horizontal Line / Fib Retracement |
+| `Alt + G` / `Alt + R` | Go to Date / Reset Zoom & Scale |
+| `Alt + L` / `Alt + P` / `Alt + I` | Toggle Log / Percent / Inverted price scale |
+| `Alt + A` / `Alt + S` | Add Alert / Download Snapshot PNG |
+| `Shift + Down` / `Shift + Right` | Play/Pause Bar Replay / Step forward 1 bar |
+| `Shift + F` | Toggle fullscreen chart mode |
+| `Esc` | Cancel active drawing or close open menu/modal |
+
+*(Press `?` or click the keyboard icon in the top bar for the full TradingView shortcut reference.)*
+
+---
+
+## Project Structure
+
+```text
+├── src/
+│   ├── app/                      # App shell, styles.css, main.tsx
+│   ├── components/               # Shared SVG icons (TvIcons.tsx)
+│   ├── contracts/                # Zod schemas & shared market/drawing/alert types
+│   └── modules/
+│       ├── alert_system/         # Exact decimal crossing alerts & dedupe guards
+│       ├── chart_engine/         # Canvas 2D renderer, ChartPane, IndicatorLegendBar, Theme Studio, Overlays
+│       ├── data_layer/           # Dukascopy/Binance/TwelveData/CryptoHFTData adapters & live WS
+│       ├── drawing_tools/        # Tool catalog, Favorites store, Categorized rail, Settings UI
+│       ├── indicator_engine/     # 15 built-ins, Pine VM, Repaint auditor, Optimizer, Monte Carlo, MTF Matrix
+│       ├── layout_manager/       # Loop-free SyncBus & multi-pane coordination
+│       ├── performance_guard/    # FPS/memory monitor & visual envelope
+│       ├── replay_engine/        # No-look-ahead Replay engine, Prop Simulator, HTML Report export
+│       ├── shortcuts/            # Hotkeys modal, Quick Search, Screener, Paper Order Panel, DOM Ladder
+│       ├── trading_journal/      # Dark-mode Trading Journal & Analytics Dashboard
+│       └── workspace_persistence/# Atomic Ctrl+S save controller (SQLite WAL / localStorage fallback)
+├── crates/core_backend/          # Rust backend (SQLite WAL, Parquet/SHA-256, DST calendar, Dukascopy)
+├── src-tauri/                    # Tauri v2 desktop wrapper config
+├── scripts/                      # providerProxy.ts, fetch_dukascopy.py, verify_all.sh
+├── public/                       # PWA manifest.json & service worker (sw.js)
+├── e2e/                          # Playwright E2E test specs
+└── tests/fixtures/               # Sample Trading Journal & benchmark CSV fixtures
+```
+
+---
+
+## Architecture & Data Integrity Notes
+- **Never invents market data:** Missing bars render as hatched `DATA GAP` bands; missing volume renders as `N/A` in Volume Profile / Anchored VWAP; unconfigured webhooks return an explicit HTTP error rather than faking delivery.
+- **Deterministic Replay:** Replay orders, indicators, and MTF trend matrices operate strictly over revealed bars with conservative **SL-first** conflict handling.
+- **Persistence:** Uses SQLite `WAL` mode via Tauri IPC when packaged natively, and automatically falls back to browser `localStorage` + IndexedDB offline cache when running in Vite dev mode (clearly indicated by the `(Browser)` badge).
+
+---
+
+## License
+Personal / local-first project — free for personal use and backtesting.
