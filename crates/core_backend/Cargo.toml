@@ -1,0 +1,19 @@
+[package]
+name = "core_backend"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Headless Rust backend for Meridian Chart: immutable data contracts, crash-safe SQLite persistence, and Parquet storage."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+sha2 = "0.10"
+hex = "0.4"
+rusqlite = { version = "0.32", features = ["bundled"] }
+arrow-array = "54"
+arrow-schema = "54"
+parquet = { version = "54", default-features = false, features = ["arrow", "snap"] }
+
+[dev-dependencies]
+tempfile = "3"
