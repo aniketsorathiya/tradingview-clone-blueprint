@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+# core_backend builds & tests headlessly (zero GTK/WebKit requirement).
+# src-tauri wraps core_backend as the Tauri v2 desktop app on PC OSes.
+members = ["crates/core_backend"]
+exclude = ["src-tauri"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+version = "0.1.0"

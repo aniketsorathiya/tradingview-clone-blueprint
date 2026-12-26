@@ -1,0 +1,8 @@
+timestamp_open,timestamp_close,symbol,side,entry_price,exit_price,sl,tp,volume_lots,pnl_currency,pips,fees,swap,source_tag,setup_tag,account_id
+2026-12-01T08:19:00Z,2026-12-01T10:45:00Z,EURUSD,long,1.05190,1.05580,1.05040,1.05600,1.00,390.00,39.0,5.00,0.00,dukascopy_replay,London Sweep,acct_eval_50k
+2026-12-02T14:09:00Z,2026-12-02T16:05:00Z,XAUUSD,long,3611.900,3622.200,3607.400,3622.400,0.50,515.00,103.0,4.00,0.00,dukascopy_replay,Breakout,acct_eval_50k
+2026-12-07T08:39:00Z,2026-12-07T10:15:00Z,XAUUSD,short,3648.600,3636.200,3653.500,3635.000,0.50,620.00,124.0,4.00,0.00,dukascopy_replay,London Sweep,acct_eval_50k
+2026-12-10T08:14:00Z,2026-12-10T09:10:00Z,XAUUSD,long,3654.400,3649.500,3649.500,3667.000,0.50,-245.00,-49.0,4.00,0.00,dukascopy_replay,Breakout,acct_eval_50k
+2026-12-11T09:29:00Z,2026-12-11T12:15:00Z,XAUUSD,long,3630.600,3644.800,3625.500,3645.000,0.50,710.00,142.0,4.00,0.00,dukascopy_replay,London Sweep,acct_funded_100k
+2026-12-14T14:18:00Z,2026-12-14T17:00:00Z,XAUUSD,short,3662.300,3651.000,3667.200,3650.000,0.50,565.00,113.0,4.00,0.00,dukascopy_replay,NY Reversal,acct_funded_100k
+2026-12-21T14:04:00Z,2026-12-21T16:50:00Z,XAUUSD,short,3671.800,3658.400,3677.500,3658.000,0.50,670.00,134.0,4.00,0.00,dukascopy_replay,NY Reversal,acct_funded_100k
